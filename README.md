@@ -16,9 +16,18 @@ Logiciel de bureau **gratuit** pour suivre les indices (CAC 40, DAX, Dow Jones, 
 - Thèmes clair / nuit, indicateurs supplémentaires ajoutables sous forme de fichiers Python dans `indicateurs/` (exécutés seulement après autorisation).
 
 ## Installation
+**[Télécharger l'installateur Windows](https://github.com/heliostmalo-a11y/heliotrope-trading/releases/latest)** (16 Mo, Windows 10 ou 11 en 64 bits) : Python n'est pas nécessaire, aucun droit administrateur n'est demandé.
+
+L'installateur n'est pas signé : Windows peut afficher « Windows a protégé votre ordinateur ». Comparez d'abord l'empreinte SHA-256 indiquée sur la page de téléchargement, puis « Informations complémentaires » > « Exécuter quand même ».
+
+### Ou depuis les sources
 1. Installer [Python 3.8+](https://www.python.org/downloads/) pour Windows (avec Tkinter, option par défaut).
 2. Télécharger ce dépôt (bouton *Code > Download ZIP*).
 3. Double-cliquer sur `calculateur_turbos.pyw` (ou `Lancer_calculateur.bat`).
+
+Pour fabriquer l'installateur : `installateur\construire.ps1`.
+
+La désinstallation retire le programme et garde vos données. Pour les effacer, utilisez « Effacer mes données… » dans le logiciel avant de désinstaller.
 
 Les réglages, le journal et les dessins sont enregistrés **sur votre PC uniquement**, dans `%APPDATA%\HeliotropeTrading`. Aucun compte, aucune télémétrie, aucune publicité. Le bouton « Confidentialité, données et crédits » permet de voir, exporter ou effacer ces données.
 
