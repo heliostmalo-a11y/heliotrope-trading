@@ -1,7 +1,7 @@
 ; Installateur d'Héliotrope Trading Marché (Inno Setup 6), sans droits administrateur.
 ; Compilation : voir construire.ps1
 #define Nom "Héliotrope Trading Marché"
-#define Version "121"
+#define Version "122"
 #define Exe "HeliotropeTrading.exe"
 #ifndef Travail
   #error Lancer construire.ps1

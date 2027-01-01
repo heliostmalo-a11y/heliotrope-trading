@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 
 """
-Héliotrope Trading Marché — v121 : calculateur de position sur turbos, veilleur de niveaux, zones de liquidité, graphique.
+Héliotrope Trading Marché — v122 : calculateur de position sur turbos, veilleur de niveaux, zones de liquidité, graphique.
 Aide à la décision, aucune recommandation d'investissement, aucun ordre passé. Python 3.8+, bibliothèque standard uniquement.
 """
 import bisect
@@ -2082,6 +2082,9 @@ DONNÉES PERSONNELLES (RGPD)
 """
 G_AUTO_CHOIX = {"Arrêt": 0, "15 s": 15, "30 s": 30, "1 min": 60, "5 min": 300}
 RUBAN_FOND = "#e3dfe9"
+RUBAN_PALIERS = ((12, True), (8, True), (4, True), (4, False), (1, False))
+RUBAN_ICONE_PX = 22
+RUBAN_BORD_PX = 20
 GRILLE_COUL_THEME = {"Légère": "#ece4d3", "Moyenne": "#d8cbb0", "Forte": "#b9a882"}
 GRILLE_COUL_CLASSIQUE = {"Légère": "#f0f3fa", "Moyenne": "#dde2ec", "Forte": "#b8bfcc"}
 PERIODES = {"1J": dt.timedelta(days=1), "5J": dt.timedelta(days=7), "1M": dt.timedelta(days=31), "3M": dt.timedelta(days=92),
@@ -12405,6 +12408,9 @@ class App(Poste, tk.Tk):
         lien.bind("<Button-1>", lambda e: self._confidentialite())
         lien.bind("<Enter>", lambda e: lien.config(fg="#7b5ea7", font=("Segoe UI", 8, "underline")))
         lien.bind("<Leave>", lambda e: lien.config(fg="#8a8295", font=("Segoe UI", 8)))
+        self.ruban_coin, self.ruban_lien, self._ruban_etat = coin, lien, None
+        self.nb.bind("<Configure>", lambda e: self._ruban_ajuster(), add=True)
+        self.after_idle(self._ruban_ajuster)
         if self.cfg["mode_nuit"].get():
             self.after(50, lambda: (self.nuit.appliquer(True), maj_nuit_lbl()))
         for i, e in enumerate(self.espaces.values()):
@@ -12761,6 +12767,32 @@ class App(Poste, tk.Tk):
         s.map("Ruban.TNotebook.Tab", background=[("selected", page), ("active", "#d6d0df")], foreground=[("selected", "#5b3f8c")])
         return "Ruban.TNotebook"
 
+
+    def _ruban_ajuster(self):
+        largeur = self.nb.winfo_width()
+        if largeur < 50:
+            return
+        police = tkfont.nametofont("TkDefaultFont")
+        onglets = self.nb.tabs()
+        contenu = sum(police.measure(self.nb.tab(o, "text")) + RUBAN_ICONE_PX for o in onglets)
+        place_lien = self.ruban_lien.winfo_reqwidth()
+        place_lune = sum(w.winfo_reqwidth() + 10 for w in self.ruban_coin.winfo_children() if w is not self.ruban_lien)
+        for marge, avec_lien in RUBAN_PALIERS:
+            reserve = place_lune + (place_lien if avec_lien else 0) + RUBAN_BORD_PX
+            if contenu + 2 * marge * len(onglets) + reserve <= largeur:
+                break
+        etat = (marge, avec_lien, reserve)
+        if etat == self._ruban_etat:
+            return
+        self._ruban_etat = etat
+        s = ttk.Style(self)
+        s.configure("Ruban.TNotebook", tabmargins=(6, 5, reserve, 0))
+        s.configure("Ruban.TNotebook.Tab", padding=(marge, 6))
+        if avec_lien:
+            self.ruban_lien.pack(side="left")
+        else:
+            self.ruban_lien.pack_forget()
+
     def _ui_forum(self, page):
         f = ttk.Frame(page)
         f.pack(anchor="nw", fill="x")
@@ -12808,7 +12840,7 @@ class App(Poste, tk.Tk):
         f = ttk.Frame(page)
         f.pack(anchor="nw", fill="x")
         ttk.Label(f, text="Soutenir le logiciel", font=("Segoe UI", 20, "bold"), foreground="#3b2f55").pack(anchor="w")
-        ttk.Label(f, text="Le logiciel est gratuit et le restera. S'il te sert, tu peux faire un don libre (3 € minimum).",
+        ttk.Label(f, text="Le logiciel est gratuit et le restera. S'il te sert, tu peux faire un don libre (1 € minimum).",
                   foreground="#6a6d78").pack(anchor="w", pady=(0, 14))
         bouton(f, "Faire un don", lambda: ouvrir_lien_sur(DON_URL), "vert").pack(anchor="w")
         lien = tk.Label(f, text=DON_URL.replace("https://", ""), fg="#7b5ea7", cursor="hand2", font=("Segoe UI", 10, "underline"))
