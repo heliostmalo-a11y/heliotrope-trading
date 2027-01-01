@@ -1,13 +1,13 @@
 VSVersionInfo(
-  ffi=FixedFileInfo(filevers=(118, 0, 0, 0), prodvers=(118, 0, 0, 0), mask=0x3F, flags=0, OS=0x40004, fileType=1, subtype=0, date=(0, 0)),
+  ffi=FixedFileInfo(filevers=(121, 0, 0, 0), prodvers=(121, 0, 0, 0), mask=0x3F, flags=0, OS=0x40004, fileType=1, subtype=0, date=(0, 0)),
   kids=[
     StringFileInfo([StringTable("040C04B0", [
       StringStruct("FileDescription", "Héliotrope Trading Marché"),
-      StringStruct("FileVersion", "118"),
+      StringStruct("FileVersion", "121"),
       StringStruct("InternalName", "HeliotropeTrading"),
       StringStruct("OriginalFilename", "HeliotropeTrading.exe"),
       StringStruct("ProductName", "Héliotrope Trading Marché"),
-      StringStruct("ProductVersion", "118")])]),
+      StringStruct("ProductVersion", "121")])]),
     VarFileInfo([VarStruct("Translation", [1036, 1200])])
   ]
 )

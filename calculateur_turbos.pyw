@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 
 """
-Héliotrope Trading Marché — v118 : calculateur de position sur turbos, veilleur de niveaux, zones de liquidité, graphique.
+Héliotrope Trading Marché — v121 : calculateur de position sur turbos, veilleur de niveaux, zones de liquidité, graphique.
 Aide à la décision, aucune recommandation d'investissement, aucun ordre passé. Python 3.8+, bibliothèque standard uniquement.
 """
 import bisect
@@ -2055,6 +2055,9 @@ INDIC_SURS_EN_REPLAY = ("SMA 50", "SMA 200", "Structure HH/HL/LH/LL", "Fond de s
 INDIC_BASE = ["SMA 50", "SMA 200", "Bandes de Bollinger", "Structure HH/HL/LH/LL", "Fond de structure", "Pivots du jour", "RSI 14 + moyenne"]
 NOM_LOGICIEL = "Héliotrope Trading Marché"
 GITHUB_CONCEPTEUR = "https://github.com/heliostmalo-a11y/heliotrope-trading"
+FORUM_URL = ((GITHUB_CONCEPTEUR.rstrip("/") + ("" if GITHUB_CONCEPTEUR.rstrip("/").endswith("heliotrope-trading") else "/heliotrope-trading"))
+             + "/discussions") if GITHUB_CONCEPTEUR else ""
+DON_URL = "https://helioman.fr/don.php" if GITHUB_CONCEPTEUR else ""
 CONDITIONS_UTILISATION = """LICENCE ET CONDITIONS D'UTILISATION
 • Héliotrope Trading Marché est un logiciel GRATUIT : son utilisation est gratuite à 100 %, pour TOUTES les fonctions, sans abonnement, sans achat intégré et sans publicité.
 • Il est destiné EXCLUSIVEMENT AUX PARTICULIERS, pour un usage personnel et non commercial. Toute utilisation professionnelle ou commerciale, revente, location ou mise à disposition payante est interdite sans l'accord écrit du concepteur.
@@ -2233,6 +2236,23 @@ def historique_yahoo(intervalle="1d", code="^FCHI"):
             continue
         out.append({"t": dt.datetime.fromtimestamp(ts).replace(hour=9, minute=0, second=0), "o": o, "h": h, "l": l, "c": c})
     return out
+
+
+FOURCHETTE_JOURS = 5
+FOURCHETTE_LAMBDA = 0.94
+FOURCHETTE_MIN_JOURS = 30
+
+
+def fourchette_attendue(jours, prix, horizon=FOURCHETTE_JOURS):
+    cl = [b["c"] for b in sorted(jours or [], key=lambda x: x["t"]) if b.get("c")]
+    if prix is None or prix <= 0 or len(cl) < FOURCHETTE_MIN_JOURS + 1:
+        return None
+    var = None
+    for a, b in zip(cl, cl[1:]):
+        r2 = math.log(b / a) ** 2
+        var = r2 if var is None else FOURCHETTE_LAMBDA * var + (1 - FOURCHETTE_LAMBDA) * r2
+    sigma = math.sqrt(var * horizon)
+    return prix * math.exp(-sigma), prix * math.exp(sigma), sigma * 100
 
 
 def agreger_jours(jours, unite):
@@ -6443,7 +6463,7 @@ class Poste:
         self.g_fiche_btn = ttk.Label(droite, text="", cursor="hand2", foreground="#5d6b66")
         self.g_fiche_btn.pack(anchor="w", pady=(6, 0))
         self.g_fiche_btn.bind("<Button-1>", lambda e: self._g_fiche_bascule())
-        self.g_fiche = tk.Canvas(droite, bg="#ffffff", highlightthickness=0, height=260)
+        self.g_fiche = tk.Canvas(droite, bg="#ffffff", highlightthickness=0, height=315)
         self._g_fiche_bascule(init=True)
         for w in (self.g_cv, self.g_bas):
             w.bind("<Configure>", lambda e: self._g_dessiner())
@@ -7718,6 +7738,13 @@ class Poste:
         if ytd is not None:
             cv.create_text(10, 230, text="Depuis le 1er janvier : %+.2f %%" % ytd, anchor="nw", font=("Segoe UI", 9, "bold"),
                            fill="#089981" if ytd >= 0 else "#f23645")
+        fo = fourchette_attendue(jours, prix) if jours else None
+        if fo:
+            cv.create_text(10, 254, text="DANS 5 SÉANCES, le cours devrait rester entre :", anchor="nw", font=("Segoe UI", 8), fill="#6a6d78")
+            cv.create_text(10, 270, text="%.*f  et  %.*f" % (dec, fo[0], dec, fo[1]), anchor="nw",
+                           font=("Segoe UI", 11, "bold"), fill="#7b5ea7")
+            cv.create_text(10, 292, text="7 fois sur 10 environ (±%.1f %%). Ne dit pas si ça monte ou baisse." % fo[2], anchor="nw",
+                           font=("Segoe UI", 8), fill="#6a6d78")
 
     def _g_dessiner(self):
         cv = getattr(self, "g_cv", None)
@@ -7784,7 +7811,7 @@ class Poste:
             bas_bb, mil_bb, haut_bb = bollinger(closes, n_bb, m_bb)
             bb_bande = (haut_bb[i0:i1], bas_bb[i0:i1])
             courbes += [(haut_bb[i0:i1], BB_COULEUR, 1), (bas_bb[i0:i1], BB_COULEUR, 1), (mil_bb[i0:i1], BB_COULEUR_MILIEU, 1)]
-        bas_panneaux, ext = [], []
+        bas_panneaux, ext, deco_ext = [], [], []
         for nom, m in (getattr(self, "g_externes", {}) or {}).items():
             if m is None or not self._g_actif(nom):
                 continue
@@ -7794,10 +7821,14 @@ class Poste:
                 res = []
                 ext.append("%s : erreur (%s)" % (nom, str(ex)[:40]))
             if getattr(m, "PANNEAU", "graphique") == "dessous":
-                bas_panneaux.append((nom, [dict(c, valeurs=c["valeurs"][i0:i1]) for c in res]))
+                bas_panneaux.append((nom, [dict(c, valeurs=c["valeurs"][i0:i1]) for c in res if "valeurs" in c],
+                                     list(getattr(m, "NIVEAUX", [])), getattr(m, "BORNES", None)))
             else:
                 for c in res:
-                    courbes.append((c["valeurs"][i0:i1], c.get("couleur", "#9c27b0"), c.get("largeur", 1)))
+                    if "valeurs" in c:
+                        courbes.append((c["valeurs"][i0:i1], c.get("couleur", "#9c27b0"), c.get("largeur", 1)))
+
+                    deco_ext += [("z", z) for z in c.get("zones", [])] + [("m", mq) for mq in c.get("marques", [])]
         if self._g_actif("RSI 14 + moyenne"):
             r = rsi(closes, 14)
             bas_panneaux.insert(0, ("RSI 14", [{"valeurs": r[i0:i1], "couleur": "#7e57c2", "largeur": 2},
@@ -7919,6 +7950,17 @@ class Poste:
             cv.create_rectangle(W - md + 1, y(dp) - 8, W - 1, y(dp) + 8, fill=cp, outline="")
             cv.create_text(W - md + 5, y(dp), text="%.*f" % (decimales_axe(lo, hi) if hi - lo > 40 else max(decimales_axe(lo, hi), decimales_prix(dp)), dp), anchor="w",
                            fill="#ffffff", font=("Segoe UI", 8, "bold"))
+        fo = fourchette_attendue(getattr(e, "_t_jours", None), bars[-1]["c"]) if bars else None
+        if fo:
+            for niv, nom_, coin in ((fo[1], "HAUT", "n"), (fo[0], "BAS", "s")):
+                if lo <= niv <= hi:
+                    cv.create_line(mg, y(niv), W - md, y(niv), fill="#7b5ea7", dash=(6, 4), width=2)
+                    cv.create_text(mg + 8, y(niv) + (-9 if coin == "n" else 9), anchor="w", fill="#7b5ea7", font=("Segoe UI", 8, "bold"),
+                                   text="%s probable dans 5 séances : %.0f" % (nom_, niv))
+                else:
+                    haut_ = niv > hi
+                    cv.create_text(mg + 8, y(hi) + 12 if haut_ else y(lo) - 10, anchor="w", fill="#7b5ea7", font=("Segoe UI", 8, "bold"),
+                                   text="%s %s probable dans 5 séances : %.0f (hors du cadre)" % ("▲" if haut_ else "▼", nom_, niv))
         self._g_tracer_alertes(cv, e.ind["nom"], y, lo, hi, mg, W - md)
         self._g_tracer_dessins(cv, e, y, "ligne")
         for v_, coul, larg in courbes:
@@ -7932,6 +7974,7 @@ class Poste:
                 pts += [cx_(i), y(x)]
             if len(pts) >= 4:
                 cv.create_line(*pts, fill=coul, width=larg, smooth=False)
+        self._g_tracer_deco_ext(cv, deco_ext, i0, i1, cx_, y, lo, hi, mg, W - md, mh, H - mb)
         if self._g_actif("Structure HH/HL/LH/LL") and piv and THEME[0] == "Héliotrope":
 
             for (a_, pa, ta, _), (b_, pb, tb, _) in zip(piv, piv[1:]):
@@ -12282,6 +12325,16 @@ class App(Poste, tk.Tk):
         self.nb.add(self.onglet_news, text="  News  ")
         self._pastille(self.onglet_news, "#c26a00")
         self._outil_ui("cfg", "Configuration", "roue", "#5d6b66")
+        self.onglet_forum = None
+        if FORUM_URL:
+            self.onglet_forum = ttk.Frame(self.nb, padding=20)
+            self.nb.add(self.onglet_forum, text="  Forum  ")
+            self._pastille(self.onglet_forum, "#1f7a3a")
+        self.onglet_don = None
+        if DON_URL:
+            self.onglet_don = ttk.Frame(self.nb, padding=20)
+            self.nb.add(self.onglet_don, text="  Soutenir  ")
+            self._pastille(self.onglet_don, "#c2185b")
         self.onglet_info = ttk.Frame(self.nb, padding=20)
         self.nb.add(self.onglet_info, text="  Info  ")
         self._pastille(self.onglet_info, "#8a8295")
@@ -12315,6 +12368,10 @@ class App(Poste, tk.Tk):
         self._ui_journal(self.onglet_journal)
         self.after(3000, self._titre_maj)
         self._ui_info(self.onglet_info)
+        if self.onglet_forum is not None:
+            self._ui_forum(self.onglet_forum)
+        if self.onglet_don is not None:
+            self._ui_don(self.onglet_don)
         e0 = self._espace_nom(self.cfg["g_actif"].get()) or next(iter(self.espaces.values()), None)
         if e0 is not None:
             self._actif_sync(e0)
@@ -12704,6 +12761,63 @@ class App(Poste, tk.Tk):
         s.map("Ruban.TNotebook.Tab", background=[("selected", page), ("active", "#d6d0df")], foreground=[("selected", "#5b3f8c")])
         return "Ruban.TNotebook"
 
+    def _ui_forum(self, page):
+        f = ttk.Frame(page)
+        f.pack(anchor="nw", fill="x")
+        ttk.Label(f, text="Forum", font=("Segoe UI", 20, "bold"), foreground="#3b2f55").pack(anchor="w")
+        ttk.Label(f, text="Poser une question, proposer une idée, signaler un défaut, montrer ce que tu en fais.",
+                  foreground="#6a6d78").pack(anchor="w", pady=(0, 14))
+        bouton(f, "Ouvrir le forum", lambda: ouvrir_lien_sur(FORUM_URL), "vert").pack(anchor="w")
+        lien = tk.Label(f, text=FORUM_URL.replace("https://", ""), fg="#7b5ea7", cursor="hand2", font=("Segoe UI", 10, "underline"))
+        lien.pack(anchor="w", pady=(10, 14))
+        lien.bind("<Button-1>", lambda e: ouvrir_lien_sur(FORUM_URL))
+        ttk.Label(f, text="Le forum est hébergé par GitHub : il faut un compte GitHub gratuit pour écrire, et ce que tu publies est PUBLIC. "
+                          "N'y mets jamais de mot de passe, de clé d'API, ni tes trades ou ton journal.",
+                  wraplength=640, justify="left", foreground="#b3261e").pack(anchor="w")
+
+    def _g_tracer_deco_ext(self, cv, deco, i0, i1, cx_, y, lo, hi, x_min, x_max, y_min, y_max):
+        for genre, d in deco:
+            try:
+                if genre == "z":
+                    a, b = d["i0"], d["i1"]
+                    if b < i0 or a >= i1 + 200 or d["haut"] < lo or d["bas"] > hi:
+                        continue
+                    xa, xb = max(cx_(a - i0), x_min), min(cx_(b - i0), x_max)
+                    ya, yb = max(y(d["haut"]), y_min), min(y(d["bas"]), y_max)
+                    if xb <= xa or yb <= ya:
+                        continue
+                    coul = d.get("couleur", "#9e9e9e")
+                    cv.create_rectangle(xa, ya, xb, yb, fill=coul, outline=coul, stipple="gray25")
+                    if d.get("texte") and yb - ya >= 9:
+                        cv.create_text(xa + 3, (ya + yb) / 2, anchor="w", text=d["texte"], fill=coul, font=("Segoe UI", 7))
+                else:
+                    k = d["i"]
+                    if not (i0 <= k < i1) or not (lo <= d["prix"] <= hi):
+                        continue
+                    x_, y_ = cx_(k - i0), y(d["prix"])
+                    dessus = d.get("dessus", True)
+                    t_ = cv.create_text(x_, y_ - 12 if dessus else y_ + 12, text=d["texte"], fill=d.get("texte_couleur", "#ffffff"),
+                                        font=("Segoe UI", 7, "bold"))
+                    bx = cv.bbox(t_)
+                    r_ = cv.create_rectangle(bx[0] - 3, bx[1] - 1, bx[2] + 3, bx[3] + 1, fill=d.get("couleur", "#2962ff"), outline="")
+                    cv.tag_lower(r_, t_)
+            except (KeyError, TypeError, ValueError):
+                continue
+
+    def _ui_don(self, page):
+        f = ttk.Frame(page)
+        f.pack(anchor="nw", fill="x")
+        ttk.Label(f, text="Soutenir le logiciel", font=("Segoe UI", 20, "bold"), foreground="#3b2f55").pack(anchor="w")
+        ttk.Label(f, text="Le logiciel est gratuit et le restera. S'il te sert, tu peux faire un don libre (3 € minimum).",
+                  foreground="#6a6d78").pack(anchor="w", pady=(0, 14))
+        bouton(f, "Faire un don", lambda: ouvrir_lien_sur(DON_URL), "vert").pack(anchor="w")
+        lien = tk.Label(f, text=DON_URL.replace("https://", ""), fg="#7b5ea7", cursor="hand2", font=("Segoe UI", 10, "underline"))
+        lien.pack(anchor="w", pady=(10, 14))
+        lien.bind("<Button-1>", lambda e: ouvrir_lien_sur(DON_URL))
+        ttk.Label(f, text="Le paiement se fait sur une page web sécurisée, hors du logiciel. Le don ne débloque aucune fonction "
+                          "et n'est pas un conseil ni une garantie de gain.",
+                  wraplength=640, justify="left", foreground="#6a6d78").pack(anchor="w")
+
     def _ui_info(self, page):
         try:
             version = open(os.path.abspath(__file__), encoding="utf-8").read(400).split("—")[1].split(":")[0].strip()
@@ -12886,7 +13000,8 @@ class App(Poste, tk.Tk):
     def _pastille(self, page, coul):
         noms = {id(getattr(self, "onglet_recap", None)): "recap", id(getattr(self, "onglet_graph", None)): "graph",
                 id(getattr(self, "onglet_journal", None)): "journal",
-                id(getattr(self, "onglet_news", None)): "news", id(getattr(self, "onglet_info", None)): "info"}
+                id(getattr(self, "onglet_news", None)): "news", id(getattr(self, "onglet_info", None)): "info",
+                id(getattr(self, "onglet_forum", None)): "info", id(getattr(self, "onglet_don", None)): "info"}
         img = icone_onglet(noms.get(id(page), "bougies"), coul)
         self._img_onglets.append(img)
         self.nb.tab(page, image=img, compound="left")

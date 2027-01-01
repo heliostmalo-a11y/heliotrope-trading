@@ -8,11 +8,12 @@ Logiciel de bureau **gratuit** pour suivre les indices (CAC 40, DAX, Dow Jones, 
 
 ## Fonctions
 - **Récap** : tableau et cartes des indices suivis (cours, variation, plus haut / plus bas, heure de la dernière lecture).
-- **Graphique** : bougies de 3 min à 1 mois, SMA 50 / 200, RSI, Bollinger, Squeeze Momentum, MACD, structure de marché (HH / HL / LH / LL), dessins (lignes, Fibonacci, Gann, formes, texte, mesure), alertes de prix, replay, favoris de fenêtre.
+- **Graphique** : bougies de 3 min à 1 mois, SMA 50 / 200, RSI, Bollinger, Squeeze Momentum, MACD, Supertrend, Ichimoku, stochastique, ADX / DMI, canaux de Donchian et Keltner, zones de liquidité, structure de marché (HH / HL / LH / LL), étendue probable à 5 séances (volatilité, sans direction annoncée), dessins (lignes, Fibonacci, Gann, formes, texte, mesure), alertes de prix, replay, favoris de fenêtre.
 - **Veilleur** : surveillance de niveaux saisis par l'utilisateur, alertes sonores et par e-mail.
 - **Liquidité** : carte des zones de prix autour du cours.
 - **Calculateur** : taille de position, levier et distance au stop sur turbos.
 - **Journal** : import des transactions du courtier, statistiques (gain, taux de réussite, perte maximale par trade).
+- **Forum** et **Soutenir** : liens vers les discussions GitHub et une page de don libre, ouverts dans le navigateur seulement si vous cliquez. Un don ne débloque aucune fonction.
 - Thèmes clair / nuit, indicateurs supplémentaires ajoutables sous forme de fichiers Python dans `indicateurs/` (exécutés seulement après autorisation).
 
 ## Installation
@@ -46,5 +47,7 @@ python -m unittest discover -s tests
 
 ## Licence
 [PolyForm Noncommercial 1.0.0](LICENSE) : utilisation, copie et modification **gratuites pour un usage personnel et non commercial** ; **vente, revente et usage commercial interdits**. Fourni « tel quel », sans garantie. Voir aussi [CONDITIONS_UTILISATION.md](CONDITIONS_UTILISATION.md) et [CONFIDENTIALITE.md](CONFIDENTIALITE.md).
+
+Exception : `indicateurs/zones_liquidite.py` est la traduction d'un script de JustinNorok et reste sous [Mozilla Public License 2.0](https://mozilla.org/MPL/2.0/).
 
 Le thème « Squeeze Momentum » reprend la méthode publique de LazyBear ; les indicateurs sont recalculés en Python d'après leurs formules publiques.

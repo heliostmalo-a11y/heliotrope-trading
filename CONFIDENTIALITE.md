@@ -21,7 +21,7 @@ Registre simplifié des traitements (usage personnel, responsable : l'utilisateu
 | `*.bak`, `*.illisible-<date>` | copie de sécurité (version précédente) ; fichier abîmé mis de côté | jusqu'à effacement — effacées avec le fichier d'origine (v76) |
 
 ## Services externes (lecture seule, aucune donnée personnelle transmise)
-sgbourse.fr, produitsdebourse.bnpparibas.fr, Yahoo Finance (dont le taux EUR/USD), Twelve Data et Finnhub (cours ; seulement si l'utilisateur fournit une clé : la clé est envoyée à ce service seul, en en-tête, avec le symbole demandé ; flux WebSocket Finnhub pour les actions US), yfinance (si installé : mêmes adresses que Yahoo), API d'IG en démo (seulement si activée : identifiant et mot de passe envoyés à IG pour ouvrir la session), abcbourse.fr, flux RSS d’actualité, agenda Forex Factory, chiffres officiels US du BLS (bls.gov). Traduction : Ollama, exécuté sur le PC.
+sgbourse.fr, produitsdebourse.bnpparibas.fr, Yahoo Finance (dont le taux EUR/USD), Twelve Data et Finnhub (cours ; seulement si l'utilisateur fournit une clé : la clé est envoyée à ce service seul, en en-tête, avec le symbole demandé ; flux WebSocket Finnhub pour les actions US), yfinance (si installé : mêmes adresses que Yahoo), API d'IG en démo (seulement si activée : identifiant et mot de passe envoyés à IG pour ouvrir la session), abcbourse.fr, flux RSS d’actualité, agenda Forex Factory, chiffres officiels US du BLS (bls.gov). Traduction : Ollama, exécuté sur le PC. Onglets « Forum » (github.com) et « Soutenir » (helioman.fr) : la page s'ouvre dans le navigateur seulement si vous cliquez ; le logiciel n'y envoie rien.
 
 ## Droits (Configuration › « Données personnelles et confidentialité »)
 - **Accès** : « Voir mes données ».
